@@ -77,7 +77,7 @@
   {
     "id": "uk-child-benefit-calculator",
     "name": "UK Child Benefit Calculator",
-    "description": "Calculate your 2024/25 Child Benefit and High Income Tax Charge.",
+    "description": "Calculate your 2026/27 Child Benefit and High Income Tax Charge.",
     "category": "International",
     "emoji": "👶",
     "url": "https://uk-child-benefit-calculator.tabutility.com",
@@ -742,7 +742,7 @@
   {
     "id": "uk-salary-calculator",
     "name": "UK Salary Calculator",
-    "description": "2025/26 income tax, National Insurance, pension and student loan.",
+    "description": "2026/27 income tax, National Insurance, pension and student loan.",
     "category": "International",
     "emoji": "💷",
     "url": "https://uk-salary-calculator.tabutility.com",
@@ -786,7 +786,7 @@
   {
     "id": "uk-capital-gains-tax",
     "name": "UK Capital Gains Tax Calculator",
-    "description": "Calculate CGT on property, shares and other assets — 2025/26 rates and annual exempt amount.",
+    "description": "Calculate CGT on property, shares and other assets — 2026/27 rates and annual exempt amount.",
     "category": "International",
     "emoji": "📈",
     "url": "https://uk-capital-gains-tax.tabutility.com",
@@ -801,7 +801,7 @@
   {
     "id": "uk-self-employed-tax",
     "name": "UK Self-Employed Tax Calculator",
-    "description": "Income tax, Class 2 and Class 4 NI for sole traders — 2025/26 self-assessment.",
+    "description": "Income tax, Class 2 and Class 4 NI for sole traders — 2026/27 self-assessment.",
     "category": "International",
     "emoji": "🧾",
     "url": "https://uk-self-employed-tax.tabutility.com",
@@ -845,7 +845,7 @@
   {
     "id": "uk-dividend-tax",
     "name": "UK Dividend Tax Calculator",
-    "description": "Calculate dividend tax for 2025/26 — £500 allowance, 8.75%/33.75%/39.38% rates.",
+    "description": "Calculate dividend tax for 2026/27 — £500 allowance, 10.75%/35.75%/39.38% rates.",
     "category": "International",
     "emoji": "💷",
     "url": "https://uk-dividend-tax.tabutility.com",
@@ -860,7 +860,7 @@
   {
     "id": "uk-inheritance-tax",
     "name": "UK Inheritance Tax Calculator",
-    "description": "Calculate IHT including nil rate band, residence NRB, spouse transfer and charitable relief — 2025/26.",
+    "description": "Calculate IHT including nil rate band, residence NRB, spouse transfer and charitable relief — 2026/27.",
     "category": "International",
     "emoji": "🏛️",
     "url": "https://uk-inheritance-tax.tabutility.com",
@@ -875,7 +875,7 @@
   {
     "id": "uk-pension-tax-relief",
     "name": "UK Pension Tax Relief Calculator",
-    "description": "See how much the government tops up your pension — basic, higher and additional rate relief 2025/26.",
+    "description": "See how much the government tops up your pension — basic, higher and additional rate relief 2026/27.",
     "category": "International",
     "emoji": "🏦",
     "url": "https://uk-pension-tax-relief.tabutility.com",
@@ -889,7 +889,7 @@
   {
     "id": "uk-corporation-tax",
     "name": "UK Corporation Tax Calculator",
-    "description": "Calculate corporation tax for 2025/26 — small profits 19%, main rate 25%, marginal relief.",
+    "description": "Calculate corporation tax for 2026/27 — small profits 19%, main rate 25%, marginal relief.",
     "category": "International",
     "emoji": "🏢",
     "url": "https://uk-corporation-tax.tabutility.com",
@@ -904,7 +904,7 @@
   {
     "id": "uk-national-insurance",
     "name": "UK National Insurance Calculator",
-    "description": "Calculate Class 1, Class 4 and employer NI contributions for 2025/26.",
+    "description": "Calculate Class 1, Class 4 and employer NI contributions for 2026/27.",
     "category": "International",
     "emoji": "🇬🇧",
     "url": "https://uk-national-insurance.tabutility.com",
@@ -934,7 +934,7 @@
   {
     "id": "rental-income-tax",
     "name": "UK Rental Income Tax Calculator",
-    "description": "Calculate tax on rental income including Section 24 mortgage credit and allowable expenses — 2025/26.",
+    "description": "Calculate tax on rental income including Section 24 mortgage credit and allowable expenses — 2026/27.",
     "category": "International",
     "emoji": "🏠",
     "url": "https://rental-income-tax.tabutility.com",
@@ -1667,7 +1667,7 @@
   {
     "id": "crypto-tax-calculator",
     "name": "UK Crypto Tax Calculator",
-    "description": "Calculate UK capital gains tax on Bitcoin, Ethereum and crypto disposals for 2025/26. Supports multiple trades and the £3,000 annual exemption.",
+    "description": "Calculate UK capital gains tax on Bitcoin, Ethereum and crypto disposals for 2026/27. Supports multiple trades and the £3,000 annual exemption.",
     "emoji": "₿",
     "category": "International",
     "url": "https://crypto-tax-calculator.tabutility.com",
