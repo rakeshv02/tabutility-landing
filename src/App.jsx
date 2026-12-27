@@ -36,16 +36,16 @@ function trackRecentTool(tool) {
 
 const CALC = {
   ca: gross => {
-    // Federal 2025 (blended 14.5% first bracket) + Ontario, with BPA/CEA/CPP/EI credits
-    const fb = [[57375, .145], [114750, .205], [177882, .26], [253414, .29], [Infinity, .33]];
-    const ob = [[52886, .0505], [105775, .0915], [150000, .1116], [220000, .1216], [Infinity, .1316]];
+    // Federal 2026 + Ontario, with BPA/CEA/CPP/EI credits
+    const fb = [[58523, .14], [117045, .205], [181440, .26], [258482, .29], [Infinity, .33]];
+    const ob = [[53891, .0505], [107785, .0915], [150000, .1116], [220000, .1216], [Infinity, .1316]];
     const bt = (inc, b) => { let t = 0, p = 0; for (const [top, r] of b) { if (inc <= p) break; t += (Math.min(inc, top) - p) * r; p = top; } return t; };
-    const cpp = Math.max(0, Math.min(gross, 71300) - 3500) * .0595 + Math.max(0, Math.min(gross, 81200) - 71300) * .04;
-    const ei = Math.min(gross, 65700) * .0164;
-    const fbpa = gross <= 177882 ? 16129 : gross >= 253414 ? 14538 : 16129 - (16129 - 14538) * (gross - 177882) / (253414 - 177882);
-    const fed = Math.max(0, bt(gross, fb) - (fbpa + Math.min(1471, gross) + cpp + ei) * .145);
-    let on = Math.max(0, bt(gross, ob) - (12747 + cpp + ei) * .0505);
-    let sur = 0; if (on > 5710) sur += (on - 5710) * .2; if (on > 7307) sur += (on - 7307) * .36; on += sur;
+    const cpp = Math.max(0, Math.min(gross, 74600) - 3500) * .0595 + Math.max(0, Math.min(gross, 85000) - 74600) * .04;
+    const ei = Math.min(gross, 68900) * .0163;
+    const fbpa = gross <= 181440 ? 16452 : gross >= 258482 ? 14829 : 16452 - (16452 - 14829) * (gross - 181440) / (258482 - 181440);
+    const fed = Math.max(0, bt(gross, fb) - (fbpa + Math.min(1501, gross) + cpp + ei) * .14);
+    let on = Math.max(0, bt(gross, ob) - (12989 + cpp + ei) * .0505);
+    let sur = 0; if (on > 5818) sur += (on - 5818) * .2; if (on > 7446) sur += (on - 7446) * .36; on += sur;
     on += gross <= 20000 ? 0 : gross <= 36000 ? Math.min((gross - 20000) * .06, 300) : gross <= 48000 ? 300 + Math.min((gross - 36000) * .06, 150) : gross <= 72000 ? 450 + Math.min((gross - 48000) * .25, 150) : gross <= 200000 ? 600 + Math.min((gross - 72000) * .25, 150) : 750 + Math.min((gross - 200000) * .25, 150);
     return gross - fed - on - cpp - ei;
   },
@@ -64,11 +64,11 @@ const CALC = {
     return gross - fed - Math.min(gross, 184500) * .062 - gross * .0145 - Math.max(0, gross - 200000) * .009;
   },
   au: gross => {
-    const brackets = [[0, 18200, 0], [18200, 45000, .16], [45000, 135000, .3], [135000, 190000, .37], [190000, Infinity, .45]];
+    const brackets = [[0, 18200, 0], [18200, 45000, .15], [45000, 135000, .3], [135000, 190000, .37], [190000, Infinity, .45]];
     let tax = 0;
     brackets.forEach(([lo, hi, rate]) => { if (gross > lo) tax += (Math.min(gross, hi) - lo) * rate; });
     const lito = gross <= 37500 ? 700 : gross <= 45000 ? 700 - (gross - 37500) * .05 : gross <= 66667 ? 325 - (gross - 45000) * .015 : 0;
-    const medicare = gross <= 26000 ? 0 : gross <= 32500 ? (gross - 26000) * .1 : gross * .02;
+    const medicare = gross <= 28011 ? 0 : gross <= 35013 ? (gross - 28011) * .1 : gross * .02;
     return gross - Math.max(0, tax - lito) - medicare;
   },
   jp: gross => {
@@ -85,10 +85,10 @@ const CALC = {
   },
 };
 const COUNTRIES = {
-  uk: { flag: "🇬🇧", label: "UK", sym: "£", min: 20000, max: 200000, year: "2025/26", slug: "uk-salary", hub: "https://uk-salary-calculator.tabutility.com" },
+  uk: { flag: "🇬🇧", label: "UK", sym: "£", min: 20000, max: 200000, year: "2026/27", slug: "uk-salary", hub: "https://uk-salary-calculator.tabutility.com" },
   us: { flag: "🇺🇸", label: "US", sym: "$", min: 30000, max: 300000, year: "2026", slug: "us-salary", hub: "https://us-paycheck-calculator.tabutility.com" },
-  au: { flag: "🇦🇺", label: "AU", sym: "A$", min: 40000, max: 250000, year: "2025–26", slug: "au-salary", hub: "https://australian-tax-calculator.tabutility.com" },
-  ca: { flag: "🇨🇦", label: "CA", sym: "C$", min: 30000, max: 250000, year: "2025", slug: null, hub: "https://canada-income-tax.tabutility.com" },
+  au: { flag: "🇦🇺", label: "AU", sym: "A$", min: 40000, max: 250000, year: "2026–27", slug: "au-salary", hub: "https://australian-tax-calculator.tabutility.com" },
+  ca: { flag: "🇨🇦", label: "CA", sym: "C$", min: 30000, max: 250000, year: "2026", slug: null, hub: "https://canada-income-tax.tabutility.com" },
   jp: { flag: "🇯🇵", label: "JP", sym: "¥", min: 3000000, max: 20000000, year: "2026", slug: null, hub: "https://japan-income-tax.tabutility.com" },
 };
 const IS_APPLE = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);

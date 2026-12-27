@@ -50,7 +50,7 @@ var CALC = {
     return gross - fed - ss - medicare; // Texas: no state income tax
   },
   au: function(gross){
-    var brackets=[[0,18200,0],[18200,45000,0.16],[45000,135000,0.30],[135000,190000,0.37],[190000,Infinity,0.45]], tax=0;
+    var brackets=[[0,18200,0],[18200,45000,0.15],[45000,135000,0.30],[135000,190000,0.37],[190000,Infinity,0.45]], tax=0;
     for(var i=0;i<brackets.length;i++){ var b=brackets[i]; if(gross<=b[0]) break; tax+=(Math.min(gross,b[1])-b[0])*b[2]; }
     var lito=0; if(gross<=37500) lito=700; else if(gross<=45000) lito=700-((gross-37500)*0.05); else if(gross<=66667) lito=325-((gross-45000)*0.015);
     var taxAfter=Math.max(0,tax-lito);
@@ -154,8 +154,8 @@ var CALC = {
 };
 var META = {
   us:{name:'United States',flag:'🇺🇸',cur:'$',tool:'us-paycheck-calculator',def:75000,note:'Single filer, no state income tax (Texas basis). 2026 federal brackets + Social Security + Medicare.'},
-  uk:{name:'United Kingdom',flag:'🇬🇧',cur:'£',tool:'uk-salary-calculator',def:35000,note:'2025/26 rates: income tax + Class 1 National Insurance. No pension or student loan.'},
-  au:{name:'Australia',flag:'🇦🇺',cur:'A$',tool:'australian-tax-calculator',def:85000,note:'Resident, 2025–26 brackets, LITO + 2% Medicare levy. Super is employer-paid on top.'},
+  uk:{name:'United Kingdom',flag:'🇬🇧',cur:'£',tool:'uk-salary-calculator',def:35000,note:'2026/27 rates: income tax + Class 1 National Insurance. No pension or student loan.'},
+  au:{name:'Australia',flag:'🇦🇺',cur:'A$',tool:'australian-tax-calculator',def:85000,note:'Resident, 2026–27 brackets, LITO + 2% Medicare levy. Super is employer-paid on top.'},
   ca:{name:'Canada',flag:'🇨🇦',cur:'C$',tool:'canadian-tax-calculator',def:70000,note:'Ontario resident. 2026 federal + provincial tax, CPP and EI.'},
   ie:{name:'Ireland',flag:'🇮🇪',cur:'€',tool:'ireland-income-tax',def:45000,note:'Single. PAYE less credits, plus USC and PRSI.'},
   nz:{name:'New Zealand',flag:'🇳🇿',cur:'NZ$',tool:'nz-income-tax',def:70000,note:'PAYE on 2025 bands plus ACC earner levy. No KiwiSaver.'},
