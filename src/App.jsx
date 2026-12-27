@@ -25,7 +25,7 @@ const BLOG_POSTS = [
   { title: "Take-Home Pay Compared: UK vs USA vs Australia vs Canada", desc: "We ran the same salary through four tax systems. Here's exactly how much you keep in each country.", url: "/blog/take-home-pay-compared/", categories: ["Calculators", "International", "All"] },
   { title: "APR Explained", desc: "The one number that actually matters when comparing loans, cards and mortgages.", url: "/blog/apr-explained/", categories: ["Calculators", "Converters"] },
 ];
-const HOVER_STYLES = `.tool-card{transition:border-color .15s,background .15s,transform .15s,box-shadow .15s}.tool-card:hover{transform:translateY(-2px);box-shadow:0 5px 16px rgba(0,0,0,.1)!important}.hero-pop-link{transition:background .15s,border-color .15s}.hero-pop-link:hover{background:#eef2ff!important;border-color:#818cf8!important}@media(max-width:800px){.hero-split{flex-direction:column!important}.hero-split{padding:32px 16px!important;gap:28px!important;align-items:stretch!important}.hero-card-wrap{flex:none!important;width:100%!important}.hero-card-wrap.searching{display:none!important}.hero-title-size{font-size:clamp(36px,8vw,52px)!important}}`;
+const HOVER_STYLES = `.tool-card{transition:border-color .15s,background .15s,transform .15s,box-shadow .15s}.tool-card:hover{transform:translateY(-2px);box-shadow:0 5px 16px rgba(0,0,0,.1)!important}.hero-pop-link{transition:background .15s,border-color .15s}.hero-pop-link:hover{background:#eef2ff!important;border-color:#818cf8!important}@media(max-width:800px){.hero-split{flex-direction:column!important}.top-nav{height:auto!important;flex-wrap:wrap;padding:10px 16px!important;gap:8px 12px!important}.top-links a{padding:4px 7px!important}.top-links{order:3;flex-basis:100%!important;overflow-x:auto}.hero-split{padding:32px 16px!important;gap:28px!important;align-items:stretch!important}.hero-card-wrap{flex:none!important;width:100%!important}.hero-card-wrap.searching{display:none!important}.hero-title-size{font-size:clamp(36px,8vw,52px)!important}}`;
 function trackRecentTool(tool) {
   try {
     const stored = JSON.parse(localStorage.getItem("tab_recent") || "[]");
@@ -113,9 +113,9 @@ export default function App() {
   return <div style={styles.page}><style>{HOVER_STYLES}</style>
     <ExtensionBanner />
     {/* ── Top nav ── */}
-    <nav style={styles.topNav}>
+    <nav className="top-nav" style={styles.topNav}>
       <div style={styles.brand}>⚡ Tabutility</div>
-      <div style={styles.topNavLinks}>
+      <div className="top-links" style={styles.topNavLinks}>
         {[["Calculators","#all-tools"],["Tax","https://uk-salary-calculator.tabutility.com"],["Mortgage","https://mortgage-calculator.tabutility.com"],["Methodology","/about/"],["Guides","/blog/"]].map(([l,h])=><a key={l} href={h} style={styles.topNavLink}>{l}</a>)}
       </div>
       <div style={styles.topNavRight}>
