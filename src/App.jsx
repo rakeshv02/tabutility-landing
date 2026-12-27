@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import toolsData from "./tools.config.json";
 
-const CATEGORIES = ["All", "Calculators", "International"];
-const FEATURED_IDS = new Set(["mortgage-calculator","mortgage-affordability-calculator","loan-calculator","uk-student-loan","uk-self-employed-tax","uk-salary-calculator","us-paycheck-calculator","australian-tax-calculator","canadian-tax-calculator","compound-interest-calculator"]);
-const featuredTools = toolsData.filter(tool => FEATURED_IDS.has(tool.id));
 const CATEGORY_COLORS = {
   Calculators: { badge: "#4f46e5", light: "#eef2ff", text: "#3730a3" },
   "Developer Tools": { badge: "#16a34a", light: "#f0fdf4", text: "#15803d" },
@@ -28,7 +25,7 @@ const BLOG_POSTS = [
   { title: "Take-Home Pay Compared: UK vs USA vs Australia vs Canada", desc: "We ran the same salary through four tax systems. Here's exactly how much you keep in each country.", url: "/blog/take-home-pay-compared/", categories: ["Calculators", "International", "All"] },
   { title: "APR Explained", desc: "The one number that actually matters when comparing loans, cards and mortgages.", url: "/blog/apr-explained/", categories: ["Calculators", "Converters"] },
 ];
-const HOVER_STYLES = `.tool-card{transition:border-color .15s,background .15s,transform .15s,box-shadow .15s}.tool-card:hover{transform:translateY(-2px);box-shadow:0 5px 16px rgba(0,0,0,.1)!important}.hero-pop-link{transition:background .15s,border-color .15s}.hero-pop-link:hover{background:#eef2ff!important;border-color:#818cf8!important}@media(max-width:800px){.hero-split{flex-direction:column!important}.hero-card-wrap{display:none!important}.hero-title-size{font-size:clamp(36px,8vw,52px)!important}}`;
+const HOVER_STYLES = `.tool-card{transition:border-color .15s,background .15s,transform .15s,box-shadow .15s}.tool-card:hover{transform:translateY(-2px);box-shadow:0 5px 16px rgba(0,0,0,.1)!important}.hero-pop-link{transition:background .15s,border-color .15s}.hero-pop-link:hover{background:#eef2ff!important;border-color:#818cf8!important}@media(max-width:800px){.hero-split{flex-direction:column!important}.hero-split{padding:32px 16px!important;gap:28px!important;align-items:stretch!important}.hero-card-wrap{flex:none!important;width:100%!important}.hero-card-wrap.searching{display:none!important}.hero-title-size{font-size:clamp(36px,8vw,52px)!important}}`;
 function trackRecentTool(tool) {
   try {
     const stored = JSON.parse(localStorage.getItem("tab_recent") || "[]");
@@ -94,30 +91,36 @@ const COUNTRIES = {
   ca: { flag: "🇨🇦", label: "CA", sym: "C$", min: 30000, max: 250000, year: "2025", slug: null, hub: "https://canada-income-tax.tabutility.com" },
   jp: { flag: "🇯🇵", label: "JP", sym: "¥", min: 3000000, max: 20000000, year: "2026", slug: null, hub: "https://japan-income-tax.tabutility.com" },
 };
+const IS_APPLE = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+function focusSearch() { document.querySelector('input[aria-label="Search tools"]')?.focus(); }
 function money(c, n) { return `${c.sym}${Math.round(n).toLocaleString("en-US")}`; }
 
 export default function App() {
   const [search, setSearch] = useState("");
-  const [activeCategory, setActiveCategory] = useState("All");
   const [country, setCountry] = useState(() => { try { return localStorage.getItem("tab_country") || "all"; } catch { return "all"; } });
   const [recentTools, setRecentTools] = useState(() => { try { return JSON.parse(localStorage.getItem("tab_recent") || "[]"); } catch { return []; } });
-  const isFiltered = search.trim() !== "" || activeCategory !== "All";
-  const filtered = useMemo(() => featuredTools.filter(t => (activeCategory === "All" || t.category === activeCategory) && (!search.trim() || `${t.name} ${t.description} ${(t.tags || []).join(" ")}`.toLowerCase().includes(search.toLowerCase()))), [search, activeCategory]);
-  useEffect(() => { document.title = search.trim() ? `"${search}" — Tabutility` : "Tabutility — Salary, Tax, Mortgage and Loan Calculators"; }, [search, activeCategory]);
+  const query = search.trim().toLowerCase();
+  const isFiltered = query !== "";
+  // Searches every tool; matches in the name are listed first.
+  const filtered = useMemo(() => {
+    const inName = t => t.name.toLowerCase().includes(query);
+    return toolsData.filter(t => `${t.name} ${t.description} ${(t.tags || []).join(" ")}`.toLowerCase().includes(query)).sort((a, b) => inName(b) - inName(a));
+  }, [query]);
+  useEffect(() => { document.title = search.trim() ? `"${search}" — Tabutility` : "Tabutility — Salary, Tax, Mortgage and Loan Calculators"; }, [search]);
+  useEffect(() => { const onKey = e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); focusSearch(); } }; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, []);
   useEffect(() => { const sync = () => { try { setRecentTools(JSON.parse(localStorage.getItem("tab_recent") || "[]")); } catch {} }; window.addEventListener("tab_recent_updated", sync); window.addEventListener("focus", sync); return () => { window.removeEventListener("tab_recent_updated", sync); window.removeEventListener("focus", sync); }; }, []);
   const setNation = id => { setCountry(id); try { localStorage.setItem("tab_country", id); } catch {} };
-  const c = COUNTRIES[country] || COUNTRIES.uk;
   return <div style={styles.page}><style>{HOVER_STYLES}</style>
     <ExtensionBanner />
     {/* ── Top nav ── */}
     <nav style={styles.topNav}>
       <div style={styles.brand}>⚡ Tabutility</div>
       <div style={styles.topNavLinks}>
-        {[["Calculators","#flagship-calculators"],["Tax","https://uk-salary-calculator.tabutility.com"],["Mortgage","https://mortgage-calculator.tabutility.com"],["Methodology","/about/"],["Guides","/blog/"]].map(([l,h])=><a key={l} href={h} style={styles.topNavLink}>{l}</a>)}
+        {[["Calculators","#all-tools"],["Tax","https://uk-salary-calculator.tabutility.com"],["Mortgage","https://mortgage-calculator.tabutility.com"],["Methodology","/about/"],["Guides","/blog/"]].map(([l,h])=><a key={l} href={h} style={styles.topNavLink}>{l}</a>)}
       </div>
       <div style={styles.topNavRight}>
-        <button style={styles.searchNavBtn} onClick={()=>{ document.querySelector('input[aria-label="Search tools"]')?.focus(); }}>
-          <span style={{fontSize:15,color:"#94a3b8"}}>⌕</span> Search calculators <kbd style={styles.kbd}>⌘K</kbd>
+        <button style={styles.searchNavBtn} onClick={focusSearch}>
+          <span style={{fontSize:15,color:"#94a3b8"}}>⌕</span> Search tools <kbd style={styles.kbd}>{IS_APPLE ? "⌘K" : "Ctrl K"}</kbd>
         </button>
       </div>
     </nav>
@@ -136,7 +139,7 @@ export default function App() {
           <p style={styles.heroSub}>Salary, tax, mortgage and loan calculators with transparent assumptions and instant results.</p>
           <div style={styles.searchWrap}>
             <span style={styles.searchIcon}>⌕</span>
-            <input aria-label="Search tools" placeholder={`What do you want to work out?`} value={search} onChange={e=>{ setSearch(e.target.value); setActiveCategory("All"); }} style={styles.search} />
+            <input aria-label="Search tools" placeholder={`What do you want to work out?`} value={search} onChange={e=>{ setSearch(e.target.value); }} style={styles.search} />
             {search && <button onClick={()=>setSearch("")} style={styles.clear}>×</button>}
           </div>
           <div style={styles.trustRow}>
@@ -144,7 +147,7 @@ export default function App() {
           </div>
         </div>
         {/* Right — live calculator card */}
-        <div className="hero-card-wrap" style={styles.heroRight}>
+        <div className={isFiltered ? "hero-card-wrap searching" : "hero-card-wrap"} style={styles.heroRight}>
           <HeroCard country={country === "all" ? "uk" : country} onCountryChange={setNation} />
         </div>
       </div>
@@ -154,11 +157,9 @@ export default function App() {
       <span style={styles.popLabel}>POPULAR:</span>
       {[["Salary calculator","https://uk-salary-calculator.tabutility.com"],["US paycheck","https://us-paycheck-calculator.tabutility.com"],["Mortgage calculator","https://mortgage-calculator.tabutility.com"],["Mortgage affordability","https://mortgage-affordability-calculator.tabutility.com"],["Student loan","https://uk-student-loan.tabutility.com"],["Compound interest","https://compound-interest-calculator.tabutility.com"]].map(([l,h])=><a key={l} href={h} className="hero-pop-link" style={styles.popLink}>{l}</a>)}
     </div>
-    <div style={styles.countryBar}><div style={styles.countryInner}><span style={styles.countryLabel}>I’m looking at</span>{[["uk", "🇬🇧 UK"], ["us", "🇺🇸 US"], ["au", "🇦🇺 AU"], ["ca", "🇨🇦 CA"], ["jp", "🇯🇵 JP"], ["all", "🌍 All"]].map(([id, label]) => <button key={id} onClick={() => setNation(id)} style={{ ...styles.countryButton, ...(country === id ? styles.countryActive : {}) }}>{label}</button>)}</div></div>
     {recentTools.length > 0 && <div style={styles.recent}><span>RECENT</span>{recentTools.slice(0, 6).map(t => <a key={t.id} href={t.url} onClick={() => trackRecentTool(t)}>{t.emoji} {t.name}</a>)}<button onClick={() => { localStorage.removeItem("tab_recent"); setRecentTools([]); }}>× clear</button></div>}
-    <div style={styles.filter}><div style={styles.filterInner}>{CATEGORIES.map(cat => { const active = activeCategory === cat; const color = CATEGORY_COLORS[cat] || DEFAULT_COLOR; return <button key={cat} onClick={() => { setActiveCategory(cat); setSearch(""); }} style={{ ...styles.pill, background: active ? color.badge : "#334155", color: active ? "#fff" : "#94a3b8" }}>{cat} <small>{cat === "All" ? featuredTools.length : featuredTools.filter(t => t.category === cat).length}</small></button> })}<a href="/blog/" style={styles.blogLink}>▣ Blog</a></div></div>
-    {isFiltered ? <main style={styles.content}><div style={styles.result}>{filtered.length ? `${filtered.length} tools${search ? ` matching “${search}”` : ""}` : `No tools found for “${search}”`}</div>{filtered.length ? <ToolGrid tools={filtered} /> : <div style={styles.empty}>⌕<strong>Nothing found</strong><span>Try a different search or browse a category above.</span></div>}</main> : <HomeContent country={country} c={c} />}
-    <BlogSection activeCategory={activeCategory} /><footer style={styles.footer}><div style={{ fontSize: 18, color: "#fff" }}>⚡ Tabutility</div><div>Independent publisher of free salary, tax, mortgage and loan calculators.</div><nav aria-label="Footer links" style={{display:"flex",justifyContent:"center",alignItems:"center",flexWrap:"wrap",gap:"8px 18px",padding:"8px 0"}}><a href="/blog/" style={{color:"#a5b4fc",textDecoration:"none"}}>Blog</a><a href="/about/" style={{color:"#cbd5e1",textDecoration:"none"}}>About</a><a href="/privacy-policy/" style={{color:"#cbd5e1",textDecoration:"none"}}>Privacy</a><a href="/contact/" style={{color:"#cbd5e1",textDecoration:"none"}}>Contact</a><a href="/terms/" style={{color:"#cbd5e1",textDecoration:"none"}}>Terms</a></nav><a href="https://ko-fi.com/tabutility" target="_blank" rel="noopener noreferrer" style={{display:"inline-flex",alignItems:"center",gap:6,background:"#ff5e5b",color:"#fff",borderRadius:8,padding:"7px 16px",fontWeight:700,textDecoration:"none",fontSize:13,marginTop:6}}>☕ Buy me a coffee</a><small style={{marginTop:6,display:"block"}}>© {new Date().getFullYear()} Tabutility · All tools run in your browser</small></footer>
+    {isFiltered ? <main style={styles.content}><div style={styles.result}>{filtered.length ? `${filtered.length} tools${search ? ` matching “${search}”` : ""}` : `No tools found for “${search}”`}</div>{filtered.length ? <ToolGrid tools={filtered} /> : <div style={styles.empty}>⌕<strong>Nothing found</strong><span>Try a different search or browse a category above.</span></div>}</main> : <HomeContent country={country} />}
+    <BlogSection /><footer style={styles.footer}><div style={{ fontSize: 18, color: "#fff" }}>⚡ Tabutility</div><div>Independent publisher of free salary, tax, mortgage and loan calculators.</div><nav aria-label="Footer links" style={{display:"flex",justifyContent:"center",alignItems:"center",flexWrap:"wrap",gap:"8px 18px",padding:"8px 0"}}><a href="/blog/" style={{color:"#a5b4fc",textDecoration:"none"}}>Blog</a><a href="/about/" style={{color:"#cbd5e1",textDecoration:"none"}}>About</a><a href="/privacy-policy/" style={{color:"#cbd5e1",textDecoration:"none"}}>Privacy</a><a href="/contact/" style={{color:"#cbd5e1",textDecoration:"none"}}>Contact</a><a href="/terms/" style={{color:"#cbd5e1",textDecoration:"none"}}>Terms</a></nav><a href="https://ko-fi.com/tabutility" target="_blank" rel="noopener noreferrer" style={{display:"inline-flex",alignItems:"center",gap:6,background:"#ff5e5b",color:"#fff",borderRadius:8,padding:"7px 16px",fontWeight:700,textDecoration:"none",fontSize:13,marginTop:6}}>☕ Buy me a coffee</a><small style={{marginTop:6,display:"block"}}>© {new Date().getFullYear()} Tabutility · All tools run in your browser</small></footer>
   </div>;
 }
 
@@ -166,7 +167,7 @@ const HERO_DEFAULTS = { jp: 5000000, us: 85000, au: 90000, ca: 75000, uk: 52000 
 function HeroCard({ country, onCountryChange }) {
   const c = COUNTRIES[country]; const [salary, setSalary] = useState(HERO_DEFAULTS[country] ?? 52000);
   useEffect(() => { setSalary(HERO_DEFAULTS[country] ?? 52000); }, [country]);
-  const net = CALC[country](salary); const step = country === "jp" ? 100000 : 1000;
+  const net = CALC[country](salary); const step = country === "jp" ? 100000 : 1000; const rounded = Math.round(salary / 5000) * 5000;
   return <div style={styles.heroCard}>
     <div style={styles.heroCardLabel}>SALARY CALCULATOR <span style={styles.liveBadge}>LIVE</span></div>
     <div style={styles.heroCardTitle}>What lands in your account?</div>
@@ -180,30 +181,22 @@ function HeroCard({ country, onCountryChange }) {
       <div style={{...styles.heroNetBlock,textAlign:"right"}}><small>TAX RATE</small><strong style={{color:"#4f46e5"}}>{((salary-net)/salary*100).toFixed(1)}%</strong></div>
     </div>
     <a href={c.hub} style={styles.heroCardCta}>Open full calculator ↗</a>
+    <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",marginTop:12,fontSize:12,color:"#64748b"}}><span>{c.label} {c.year} tax year · estimate, not advice</span>{c.slug && <a href={`/${c.slug}/${rounded}/`} style={{color:"#4f46e5",fontWeight:700,textDecoration:"none"}}>Full breakdown →</a>}</div>
   </div>;
 }
 
-function HomeContent({ country, c }) {
-  const widgetCountry = country === "all" ? "uk" : country;
-  const salary = country === "jp" ? 5000000 : country === "us" ? 85000 : country === "au" ? 90000 : 50000;
-  return <main><TakeHome country={widgetCountry} c={COUNTRIES[widgetCountry]} salary={salary} /><section style={styles.content}><div style={styles.sectionKicker}>THE MONEY DESK</div><h2 style={styles.sectionTitle}>Money & Tax</h2><div style={styles.featureGrid}>{[
+function HomeContent({ country }) {
+  return <main><section style={styles.content}><div style={styles.sectionKicker}>THE MONEY DESK</div><h2 style={styles.sectionTitle}>Money & Tax</h2><div style={styles.featureGrid}>{[
     ["◎", "Global Take-Home Pay Report 2026", "A clear view of what salaries are worth after tax around the world.", "/global-take-home-pay-report-2026/"],
     ["◈", "Take-Home Pay by Country", "Compare the same salary across borders, with the assumptions visible.", "/take-home-pay-by-country/"],
     ["£$", "Salary guides that answer the next question", "Browse country-by-country take-home pay and raise comparisons.", country === "all" || country === "jp" ? "/uk-salary/" : `/${country}-salary/`],
-  ].map(([icon, title, desc, href]) => <a href={href} key={title} style={styles.feature}><span style={styles.featureIcon}>{icon}</span><div><h3>{title}</h3><p>{desc}</p><b>Explore →</b></div></a>)}</div><a href="https://loan-calculator.tabutility.com" style={styles.loan}><span><i>FEATURED</i><strong>Loan Calculator Hub</strong><small>Monthly payments · amortization · rate comparison · extra payment simulator</small></span><b>Try free →</b></a><a href="/diy-seo/" style={{ ...styles.loan, background: "linear-gradient(135deg,#059669,#047857)", marginTop: 12 }}><span><i>FREE GUIDE</i><strong>DIY SEO — Skip the Agency</strong><small>7 free tools · step-by-step checklist · what agencies charge vs what you can do yourself</small></span><b>Read free →</b></a><h2 style={{ ...styles.sectionTitle, marginTop: 44 }}>More free tools</h2>{["Calculators", "International", "Developer Tools", "SEO", "Content Tools", "Converters", "Image Tools", "Wellness", "Fun Tools", "Productivity"].map(cat => <CategorySection key={cat} category={cat} tools={toolsData.filter(t => t.category === cat)} />)}</section></main>;
-}
-
-function TakeHome({ country: initial, c: initialC, salary: initialSalary }) {
-  const [country, setCountry] = useState(initial); const [salary, setSalary] = useState(initialSalary);
-  useEffect(() => { setCountry(initial); setSalary(initialSalary); }, [initial, initialSalary]);
-  const c = COUNTRIES[country]; const net = CALC[country](salary); const step = country === "jp" ? 100000 : 1000; const rounded = Math.round(salary / (country === "jp" ? 100000 : 5000)) * (country === "jp" ? 100000 : 5000);
-  return <section id="take-home" style={styles.takeSection}><div style={styles.takeCard}><div style={styles.takeHead}><div><div style={styles.sectionKicker}>THE NUMBER THAT MATTERS</div><h2 style={{ ...styles.sectionTitle, color: "#fff", marginBottom: 7 }}>What lands in your account?</h2><p style={styles.muted}>A live estimate after tax and mandatory deductions.</p></div><div style={styles.toggle}>{Object.keys(COUNTRIES).map(id => <button key={id} onClick={() => { setCountry(id); setSalary(COUNTRIES[id].min + Math.round((salary - c.min) / 1000) * 1000); }} style={{ ...styles.toggleButton, ...(country === id ? styles.toggleActive : {}) }}>{COUNTRIES[id].label}</button>)}</div></div><div style={styles.salaryLine}><span>Gross yearly salary</span><strong>{money(c, salary)}</strong></div><input aria-label="Gross yearly salary" type="range" min={c.min} max={c.max} step={step} value={Math.min(c.max, Math.max(c.min, salary))} onChange={e => setSalary(Number(e.target.value))} style={styles.range} /><div style={styles.rangeLabels}><span>{money(c, c.min)}</span><span>{money(c, c.max)}</span></div><div style={styles.netResult}><div style={styles.statBlock}><small>ESTIMATED TAKE-HOME / YEAR</small><strong>{money(c, net)}</strong></div><div style={styles.statBlock}><small>PER MONTH</small><strong>{money(c, net / 12)}</strong></div><div style={{ ...styles.statBlock, ...styles.rate }}><small>EFFECTIVE RATE</small><strong>{((salary - net) / salary * 100).toFixed(1)}%</strong></div></div><div style={styles.takeLinks}>{c.slug && <a href={`/${c.slug}/${rounded}/`}>Full breakdown →</a>}<a href={c.hub}>Open full calculator ↗</a><span>{c.label} {c.year} tax year · estimate, not advice</span></div></div></section>;
+  ].map(([icon, title, desc, href]) => <a href={href} key={title} style={styles.feature}><span style={styles.featureIcon}>{icon}</span><div><h3>{title}</h3><p>{desc}</p><b>Explore →</b></div></a>)}</div><a href="https://loan-calculator.tabutility.com" style={styles.loan}><span><i>FEATURED</i><strong>Loan Calculator Hub</strong><small>Monthly payments · amortization · rate comparison · extra payment simulator</small></span><b>Try free →</b></a><a href="/diy-seo/" style={{ ...styles.loan, background: "linear-gradient(135deg,#059669,#047857)", marginTop: 12 }}><span><i>FREE GUIDE</i><strong>DIY SEO — Skip the Agency</strong><small>7 free tools · step-by-step checklist · what agencies charge vs what you can do yourself</small></span><b>Read free →</b></a><h2 id="all-tools" style={{ ...styles.sectionTitle, marginTop: 44 }}>More free tools</h2>{["Calculators", "International", "Developer Tools", "SEO", "Content Tools", "Converters", "Image Tools", "Wellness", "Fun Tools", "Productivity"].map(cat => <CategorySection key={cat} category={cat} tools={toolsData.filter(t => t.category === cat)} />)}</section></main>;
 }
 
 function CategorySection({ category, tools }) { const [expanded, setExpanded] = useState(false); const color = CATEGORY_COLORS[category] || DEFAULT_COLOR; const visible = expanded ? tools : tools.slice(0, 10); return <section id={category === "Developer Tools" ? "developer-tools" : undefined} style={styles.category}><div style={styles.categoryHead}><h3>{category} <small style={{ background: color.badge }}>{tools.length}</small></h3>{tools.length > 10 && <button onClick={() => setExpanded(!expanded)} style={{ ...styles.more, color: color.badge }}>{expanded ? "Show less ↑" : `Show ${tools.length - 10} more →`}</button>}</div><ToolGrid tools={visible} /></section>; }
 function ToolGrid({ tools }) { return <div style={styles.grid}>{tools.map(tool => <ToolCard key={tool.id} tool={tool} />)}</div>; }
 function ToolCard({ tool }) { const color = CATEGORY_COLORS[tool.category] || DEFAULT_COLOR; return <a href={tool.url} target="_blank" rel="noopener noreferrer" onClick={() => trackRecentTool(tool)} style={{ textDecoration: "none" }}><div className="tool-card" style={styles.toolCard}><div style={styles.toolName}><span>{tool.emoji}</span><b>{tool.name}</b></div><em style={{ background: color.light, color: color.text }}>{tool.category}</em><p>{tool.description}</p><strong style={{ color: color.badge }}>Open →</strong></div></a>; }
-function BlogSection({ activeCategory }) { const posts = BLOG_POSTS.filter(p => activeCategory === "All" || p.categories.includes(activeCategory)); const visible = posts.length ? posts : BLOG_POSTS; return <section style={styles.blog}><div style={styles.sectionKicker}>FROM THE BLOG</div><div style={styles.blogHead}><h2>Free guides to help you understand the numbers</h2><a href="/blog/">View all →</a></div><div style={styles.blogGrid}>{visible.map(p => <a href={p.url} key={p.url} className="tool-card" style={styles.post}><em>GUIDE</em><b>{p.title}</b><p>{p.desc}</p><strong>Read →</strong></a>)}</div></section>; }
+function BlogSection() { return <section style={styles.blog}><div style={styles.sectionKicker}>FROM THE BLOG</div><div style={styles.blogHead}><h2>Free guides to help you understand the numbers</h2><a href="/blog/">View all →</a></div><div style={styles.blogGrid}>{BLOG_POSTS.map(p => <a href={p.url} key={p.url} className="tool-card" style={styles.post}><em>GUIDE</em><b>{p.title}</b><p>{p.desc}</p><strong>Read →</strong></a>)}</div></section>; }
 
 const styles = {
   page: { fontFamily: "'Segoe UI', system-ui, sans-serif", background: "#f1f5f9", color: "#1e293b", minHeight: "100vh" },
