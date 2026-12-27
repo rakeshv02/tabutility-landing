@@ -72,10 +72,10 @@ const CALC = {
     return gross - Math.max(0, tax - lito) - medicare;
   },
   jp: gross => {
-    function empDed(g) { if (g <= 1900000) return 650000; if (g <= 3600000) return g * 0.30 + 80000; if (g <= 6600000) return g * 0.20 + 440000; if (g <= 8500000) return g * 0.10 + 1100000; return 1950000; }
-    function basicDed(net, type) { if (type === "national") { if (net <= 23500000) return 580000; if (net <= 24000000) return 480000; if (net <= 24500000) return 320000; if (net <= 25000000) return 160000; return 0; } if (net <= 24000000) return 430000; if (net <= 24500000) return 290000; if (net <= 25000000) return 150000; return 0; }
+    function empDed(g) { if (g <= 2200000) return Math.min(g, 740000); if (g <= 3600000) return g * 0.30 + 80000; if (g <= 6600000) return g * 0.20 + 440000; if (g <= 8500000) return g * 0.10 + 1100000; return 1950000; }
+    function basicDed(net, type) { if (type === "national") { if (net <= 4890000) return 1040000; if (net <= 6550000) return 670000; if (net <= 23500000) return 620000; if (net <= 24000000) return 480000; if (net <= 24500000) return 320000; if (net <= 25000000) return 160000; return 0; } if (net <= 24000000) return 430000; if (net <= 24500000) return 290000; if (net <= 25000000) return 150000; return 0; }
     function natTax(t) { if (t <= 0) return 0; if (t <= 1950000) return t * 0.05; if (t <= 3300000) return t * 0.10 - 97500; if (t <= 6950000) return t * 0.20 - 427500; if (t <= 9000000) return t * 0.23 - 636000; if (t <= 18000000) return t * 0.33 - 1536000; if (t <= 40000000) return t * 0.40 - 2796000; return t * 0.45 - 4796000; }
-    const health = Math.min(gross, 16680000) * 0.0499, pension = Math.min(gross, 7800000) * 0.0915, emp = gross * 0.0055, social = health + pension + emp;
+    const health = Math.min(gross, 16680000) * 0.0504, pension = Math.min(gross, 7800000) * 0.0915, emp = gross * 0.005, social = health + pension + emp;
     const netIncome = gross - empDed(gross);
     const taxableNat = Math.floor(Math.max(0, netIncome - social - basicDed(netIncome, "national")) / 1000) * 1000;
     const incomeTax = Math.max(0, natTax(taxableNat)), surtax = incomeTax * 0.021;
