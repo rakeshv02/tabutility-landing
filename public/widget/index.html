@@ -35,137 +35,528 @@ html,body{margin:0;padding:0;background:transparent;font-family:'Segoe UI',syste
 </div>
 <script>
 var CALC = {
-  uk: function(gross){
-    var pa=12570, br=50270, hr=125140;
-    function incomeTax(t){ if(t<=pa) return 0; var ePA=pa; if(t>100000) ePA=Math.max(0,pa-(t-100000)/2); var adj=t-ePA; if(adj<=0) return 0; var tax=0; var basic=Math.min(adj,br-pa); tax+=Math.max(0,basic)*0.20; var higher=Math.min(Math.max(adj-(br-pa),0),hr-br); tax+=higher*0.40; var add=Math.max(adj-(hr-pa),0); tax+=add*0.45; return tax; }
-    function ni(g){ var lo=12570,up=50270; if(g<=lo) return 0; var n=(Math.min(g,up)-lo)*0.08; if(g>up) n+=(g-up)*0.02; return n; }
-    return gross - incomeTax(gross) - ni(gross);
-  },
-  us: function(gross){
-    var brackets=[[0,12400,0.10],[12400,50400,0.12],[50400,105700,0.22],[105700,201775,0.24],[201775,256225,0.32],[256225,640600,0.35],[640600,Infinity,0.37]];
-    var taxable=Math.max(0,gross-16100), fed=0;
-    for(var i=0;i<brackets.length;i++){ var b=brackets[i]; if(taxable<=b[0]) break; fed+=(Math.min(taxable,b[1])-b[0])*b[2]; }
-    var ss=Math.min(gross,184500)*0.062;
-    var medicare=gross*0.0145+Math.max(0,gross-200000)*0.009;
-    return gross - fed - ss - medicare; // Texas: no state income tax
-  },
-  au: function(gross){
-    var brackets=[[0,18200,0],[18200,45000,0.15],[45000,135000,0.30],[135000,190000,0.37],[190000,Infinity,0.45]], tax=0;
-    for(var i=0;i<brackets.length;i++){ var b=brackets[i]; if(gross<=b[0]) break; tax+=(Math.min(gross,b[1])-b[0])*b[2]; }
-    var lito=0; if(gross<=37500) lito=700; else if(gross<=45000) lito=700-((gross-37500)*0.05); else if(gross<=66667) lito=325-((gross-45000)*0.015);
-    var taxAfter=Math.max(0,tax-lito);
-    var medicare=0, shade=26000, full=32500;
-    if(gross<=shade) medicare=0; else if(gross<=full) medicare=(gross-shade)*0.1; else medicare=gross*0.02;
-    return gross - taxAfter - medicare; // super is employer-paid, not deducted
-  },
-  ca: function(gross){
-    var FED=[[0,58523,0.14],[58523,117045,0.205],[117045,181440,0.26],[181440,258482,0.29],[258482,Infinity,0.33]];
-    var ON=[[0,53891,0.0505],[53891,107785,0.0915],[107785,150000,0.1116],[150000,220000,0.1216],[220000,Infinity,0.1316]];
-    function tax(income,brackets,exemption){ var t=Math.max(0,income-exemption), x=0; for(var i=0;i<brackets.length;i++){ var b=brackets[i]; if(t<=b[0]) break; x+=(Math.min(t,b[1])-b[0])*b[2]; } return x; }
-    var fed=tax(gross,FED,16600), prov=tax(gross,ON,10000);
-    var cpp=Math.min(Math.max(0,gross-3500),73200-3500)*0.0595;
-    var ei=Math.min(gross,67700)*0.0164;
-    return gross - fed - prov - cpp - ei; // Ontario
-  },
-  ie: function(gross){
-    var cutoff=42000, atStd=Math.min(gross,cutoff), atHigh=Math.max(0,gross-cutoff);
-    var paye=atStd*0.20+atHigh*0.40; paye=Math.max(0,paye-(1875+1875));
-    var usc=0;
-    if(gross>13000){ var bands=[[12012,0.005],[25760,0.02],[70044,0.04],[Infinity,0.08]], rem=gross, prev=0;
-      for(var i=0;i<bands.length;i++){ var slice=Math.min(rem,bands[i][0]-prev); usc+=slice*bands[i][1]; rem-=slice; prev=bands[i][0]; if(rem<=0) break; } }
-    var prsi = gross>=352*52 ? gross*0.041 : 0;
-    return gross - paye - usc - prsi;
-  },
-  nz: function(gross){
-    var bands=[[15600,0.105],[53500,0.175],[78100,0.30],[180000,0.33],[Infinity,0.39]], tax=0, prev=0;
-    for(var i=0;i<bands.length;i++){ var slice=Math.min(Math.max(0,gross-prev),bands[i][0]-prev); tax+=slice*bands[i][1]; prev=bands[i][0]; if(prev>=gross) break; }
-    var acc=Math.min(gross,142283)*0.016;
-    return gross - tax - acc;
-  },
-  de: function(gross){
-    var gf=12096, it=0;
-    if(gross<=gf) it=0;
-    else if(gross<=17005){ var y=(gross-gf)/10000; it=(979.18*y+1400)*y; }
-    else if(gross<=66760){ var z=(gross-17005)/10000; it=(192.59*z+2397)*z+1025; }
-    else if(gross<=277825){ it=0.42*gross-10602; }
-    else { it=0.45*gross-18936; }
-    it=Math.max(0,it);
-    var soli = it>18130 ? it*0.055 : 0;
-    var social=Math.min(gross,96600)*0.093 + Math.min(gross,66150)*0.073 + Math.min(gross,66150)*0.017 + Math.min(gross,96600)*0.013 + Math.min(gross,66150)*0.018;
-    return gross - it - soli - social; // tax class 1
-  },
-  nl: function(gross){
-    var b1=75518, tax = gross<=b1 ? gross*0.3697 : b1*0.3697+(gross-b1)*0.4950;
-    var hk=0; if(gross<=24812) hk=3362; else if(gross<=75518) hk=Math.max(0,3362-(gross-24812)*0.06095);
-    var ak=0;
-    if(gross<=11491) ak=gross*0.08425;
-    else if(gross<=25187) ak=968+(gross-11491)*0.31433;
-    else if(gross<=43071) ak=5158;
-    else if(gross<=124935) ak=Math.max(0,5158-(gross-43071)*0.06510);
-    var netTax=Math.max(0,tax-hk-ak);
-    return gross - netTax;
-  },
-  sg: function(gross){
-    var B=[[20000,0,0],[30000,0.02,0],[40000,0.035,200],[80000,0.07,550],[120000,0.115,3350],[160000,0.15,7950],[200000,0.18,13950],[240000,0.19,21150],[280000,0.195,28750],[320000,0.20,36550],[Infinity,0.22,44550]];
-    function incTax(income){ for(var i=0;i<B.length;i++){ var prev=i===0?0:B[i-1][0]; if(income<=B[i][0]) return B[i][2]+(income-prev)*B[i][1]; } return 0; }
-    var cpf=Math.min(gross/12,6800)*0.20*12; // under 55
-    return gross - incTax(gross) - cpf;
-  },
-  za: function(gross){
-    var B=[[237100,0.18,0],[370500,0.26,42678],[512800,0.31,77362],[673000,0.36,121475],[857900,0.39,179147],[1817000,0.41,251258],[Infinity,0.45,644489]];
-    function saTax(income){ for(var i=0;i<B.length;i++){ var prev=i===0?0:B[i-1][0]; if(income<=B[i][0]) return B[i][2]+(income-prev)*B[i][1]; } return 0; }
-    var incomeTax=Math.max(0,saTax(gross)-17235); // primary rebate, under 65
-    var uif=Math.min(gross,17712*12)*0.01;
-    return gross - incomeTax - uif;
-  },
-  es: function(gross){
-    var pa=5550, wr=0; if(gross<=14852) wr=5565; else if(gross<=17673) wr=Math.max(0,5565-1.5*(gross-14852));
-    var base=Math.max(0,gross-pa-wr);
-    var bands=[[12450,0.19],[20200,0.24],[35200,0.30],[60000,0.37],[300000,0.45],[Infinity,0.47]], irpf=0, prev=0;
-    for(var i=0;i<bands.length;i++){ if(base<=prev) break; var slice=Math.min(base-prev,bands[i][0]-prev); irpf+=slice*bands[i][1]; prev=bands[i][0]; }
-    var ss=gross*(0.047+0.0155+0.001);
-    return gross - irpf - ss;
-  },
-  jp: function(gross){
-    function empDed(g){ if(g<=1900000) return 650000; if(g<=3600000) return g*0.30+80000; if(g<=6600000) return g*0.20+440000; if(g<=8500000) return g*0.10+1100000; return 1950000; }
-    function basicDed(net,type){ if(type==='national'){ if(net<=23500000) return 580000; if(net<=24000000) return 480000; if(net<=24500000) return 320000; if(net<=25000000) return 160000; return 0; } if(net<=24000000) return 430000; if(net<=24500000) return 290000; if(net<=25000000) return 150000; return 0; }
-    function natTax(t){ if(t<=0) return 0; if(t<=1950000) return t*0.05; if(t<=3300000) return t*0.10-97500; if(t<=6950000) return t*0.20-427500; if(t<=9000000) return t*0.23-636000; if(t<=18000000) return t*0.33-1536000; if(t<=40000000) return t*0.40-2796000; return t*0.45-4796000; }
-    var health=Math.min(gross,16680000)*0.0499;
-    var pension=Math.min(gross,7800000)*0.0915;
-    var emp=gross*0.0055;
-    var social=health+pension+emp; // under 40: no nursing-care premium
-    var netIncome=gross-empDed(gross);
-    var taxableNat=Math.max(0,netIncome-social-basicDed(netIncome,'national'));
-    taxableNat=Math.floor(taxableNat/1000)*1000;
-    var incomeTax=Math.max(0,natTax(taxableNat));
-    var surtax=incomeTax*0.021;
-    var taxableRes=Math.max(0,netIncome-social-basicDed(netIncome,'resident'));
-    var resident=taxableRes>0?taxableRes*0.10+5000:0;
-    return gross - incomeTax - surtax - resident - social;
-  },
-  in: function(gross){
-    var taxable=Math.max(0,gross-75000);
-    if(taxable<=700000) return gross; // 87A rebate -> zero tax (new regime)
-    var slabs=[[300000,0],[600000,0.05],[900000,0.1],[1200000,0.15],[1500000,0.2],[Infinity,0.3]], tax=0, prev=0;
-    for(var i=0;i<slabs.length;i++){ if(taxable<=prev) break; tax+=Math.min(taxable-prev,slabs[i][0]-prev)*slabs[i][1]; prev=slabs[i][0]; }
-    return gross - tax*1.04; // 4% cess
-  },
-  ae: function(gross){ return gross; } // expat: no income tax, no social contribution
+  uk: (function(){
+function calcIncomeTax(taxable) {
+  // 2026/27 bands
+  const pa = 12570; const br = 50270; const hr = 125140;
+  let tax = 0;
+  if (taxable <= pa) return 0;
+  // Taper personal allowance above 100k
+  let effectivePA = pa;
+  if (taxable > 100000) {
+    effectivePA = Math.max(0, pa - (taxable - 100000) / 2);
+  }
+  const adjustedTaxable = taxable - effectivePA;
+  if (adjustedTaxable <= 0) return 0;
+  const basicBand = Math.min(adjustedTaxable, br - pa);
+  tax += Math.max(0, basicBand) * 0.20;
+  const higherBand = Math.min(Math.max(adjustedTaxable - (br - pa), 0), hr - effectivePA - (br - pa));
+  tax += higherBand * 0.40;
+  const addBand = Math.max(taxable - hr, 0);
+  tax += addBand * 0.45;
+  return tax;
+}
+
+function calcNI(gross) {
+  const lower = 12570; const upper = 50270;
+  let ni = 0;
+  if (gross <= lower) return 0;
+  const basic = Math.min(gross, upper) - lower;
+  ni += basic * 0.08;
+  if (gross > upper) ni += (gross - upper) * 0.02;
+  return ni;
+}
+return function(gross){ return gross - calcIncomeTax(gross) - calcNI(gross); };
+})(),
+  us: (function(){
+const FEDERAL_BRACKETS_2026 = {
+      single: [
+        { min: 0,       max: 12400,  rate: 0.10 },{ min: 12400,  max: 50400,  rate: 0.12 },
+        { min: 50400,   max: 105700, rate: 0.22 },{ min: 105700, max: 201775, rate: 0.24 },
+        { min: 201775,  max: 256225, rate: 0.32 },{ min: 256225, max: 640600, rate: 0.35 },
+        { min: 640600,  max: Infinity, rate: 0.37 },
+      ],
+      married: [
+        { min: 0,       max: 24800,  rate: 0.10 },{ min: 24800,  max: 100800, rate: 0.12 },
+        { min: 100800,  max: 211400, rate: 0.22 },{ min: 211400, max: 403550, rate: 0.24 },
+        { min: 403550,  max: 512450, rate: 0.32 },{ min: 512450, max: 768700, rate: 0.35 },
+        { min: 768700,  max: Infinity, rate: 0.37 },
+      ],
+      married_separate: [
+        { min: 0,       max: 12400,  rate: 0.10 },{ min: 12400,  max: 50400,  rate: 0.12 },
+        { min: 50400,   max: 105700, rate: 0.22 },{ min: 105700, max: 201775, rate: 0.24 },
+        { min: 201775,  max: 256225, rate: 0.32 },{ min: 256225, max: 384350, rate: 0.35 },
+        { min: 384350,  max: Infinity, rate: 0.37 },
+      ],
+      head: [
+        { min: 0,       max: 17700,  rate: 0.10 },{ min: 17700,  max: 67450,  rate: 0.12 },
+        { min: 67450,   max: 105700, rate: 0.22 },{ min: 105700, max: 201775, rate: 0.24 },
+        { min: 201775,  max: 256225, rate: 0.32 },{ min: 256225, max: 640600, rate: 0.35 },
+        { min: 640600,  max: Infinity, rate: 0.37 },
+      ],
+    };
+
+    // Standard deductions 2026: Single $16,100 | MFJ $32,200 | MFS $16,100 | HoH $24,150
+    const STANDARD_DEDUCTIONS = { single: 16100, married: 32200, married_separate: 16100, head: 24150 };
+function calcFederalTax(taxableIncome, filingStatus) {
+      const brackets = FEDERAL_BRACKETS_2026[filingStatus];
+      let tax = 0;
+      for (const b of brackets) {
+        if (taxableIncome <= b.min) break;
+        tax += (Math.min(taxableIncome, b.max) - b.min) * b.rate;
+      }
+      return tax;
+    }
+return function(gross){ return gross - calcFederalTax(Math.max(0, gross - STANDARD_DEDUCTIONS.single), 'single') - Math.min(gross, 184500) * 0.062 - gross * 0.0145 - Math.max(0, gross - 200000) * 0.009; };
+})(),
+  au: (function(){
+const TAX_BRACKETS_RESIDENT = [
+      { min: 0, max: 18200, rate: 0 },
+      { min: 18200, max: 45000, rate: 0.15 },
+      { min: 45000, max: 135000, rate: 0.30 },
+      { min: 135000, max: 190000, rate: 0.37 },
+      { min: 190000, max: Infinity, rate: 0.45 },
+    ];
+
+    // Non-resident brackets
+    const TAX_BRACKETS_NONRESIDENT = [
+      { min: 0, max: 135000, rate: 0.30 },
+      { min: 135000, max: 190000, rate: 0.37 },
+      { min: 190000, max: Infinity, rate: 0.45 },
+    ];
+
+    function calcTax(income, brackets) {
+      let tax = 0;
+      for (const b of brackets) {
+        if (income <= b.min) break;
+        tax += (Math.min(income, b.max) - b.min) * b.rate;
+      }
+      return tax;
+    }
+
+    function calcLITO(income) {
+      // Low Income Tax Offset 2026-27 — source: ato.gov.au (last updated 8 June 2026)
+      if (income <= 37500) return 700;
+      if (income <= 45000) return 700 - ((income - 37500) * 0.05);
+      if (income <= 66667) return 325 - ((income - 45000) * 0.015);
+      return 0;
+    }
+
+    function calcMedicareLevy(income, resident) {
+      if (!resident) return 0;
+      // Latest published single-adult thresholds are for 2025/26.
+      const shade_in_threshold = 28011;
+      const full_threshold = shade_in_threshold / 0.8;
+      if (income <= shade_in_threshold) return 0;
+      if (income <= full_threshold) return (income - shade_in_threshold) * 0.1;
+      return income * 0.02;
+    }
+return function(gross){ return gross - Math.max(0, calcTax(gross, TAX_BRACKETS_RESIDENT) - calcLITO(gross)) - calcMedicareLevy(gross, true); };
+})(),
+  ca: (function(){
+const FEDERAL_BRACKETS = [
+      { min: 0,       max: 58523,  rate: 0.14 },   // Cut from 15% → 14% for 2026
+      { min: 58523,   max: 117045, rate: 0.205 },
+      { min: 117045,  max: 181440, rate: 0.26 },
+      { min: 181440,  max: 258482, rate: 0.29 },
+      { min: 258482,  max: Infinity, rate: 0.33 },
+    ];
+
+    // 2026 provincial/territorial brackets from canada.ca
+    const PROVINCES = {
+      AB: { name: "Alberta", brackets: [{min:0,max:61200,rate:0.08},{min:61200,max:154259,rate:0.10},{min:154259,max:185111,rate:0.12},{min:185111,max:246813,rate:0.13},{min:246813,max:370220,rate:0.14},{min:370220,max:Infinity,rate:0.15}] },
+      BC: { name: "British Columbia", brackets: [{min:0,max:50363,rate:0.056},{min:50363,max:100728,rate:0.077},{min:100728,max:115648,rate:0.105},{min:115648,max:140430,rate:0.1229},{min:140430,max:190405,rate:0.147},{min:190405,max:265545,rate:0.168},{min:265545,max:Infinity,rate:0.205}] },
+      MB: { name: "Manitoba", brackets: [{min:0,max:47000,rate:0.108},{min:47000,max:100000,rate:0.1275},{min:100000,max:Infinity,rate:0.174}] },
+      NB: { name: "New Brunswick", brackets: [{min:0,max:52333,rate:0.094},{min:52333,max:104666,rate:0.14},{min:104666,max:193861,rate:0.16},{min:193861,max:Infinity,rate:0.195}] },
+      NL: { name: "Newfoundland & Labrador", brackets: [{min:0,max:44678,rate:0.087},{min:44678,max:89354,rate:0.145},{min:89354,max:159528,rate:0.158},{min:159528,max:223340,rate:0.178},{min:223340,max:285319,rate:0.198},{min:285319,max:570638,rate:0.208},{min:570638,max:1141275,rate:0.213},{min:1141275,max:Infinity,rate:0.218}] },
+      NS: { name: "Nova Scotia", brackets: [{min:0,max:30995,rate:0.0879},{min:30995,max:61991,rate:0.1495},{min:61991,max:97417,rate:0.1667},{min:97417,max:157124,rate:0.175},{min:157124,max:Infinity,rate:0.21}] },
+      NT: { name: "Northwest Territories", brackets: [{min:0,max:53003,rate:0.059},{min:53003,max:106009,rate:0.086},{min:106009,max:172346,rate:0.122},{min:172346,max:Infinity,rate:0.1405}] },
+      NU: { name: "Nunavut", brackets: [{min:0,max:55801,rate:0.04},{min:55801,max:111602,rate:0.07},{min:111602,max:181439,rate:0.09},{min:181439,max:Infinity,rate:0.115}] },
+      ON: { name: "Ontario", brackets: [{min:0,max:53891,rate:0.0505},{min:53891,max:107785,rate:0.0915},{min:107785,max:150000,rate:0.1116},{min:150000,max:220000,rate:0.1216},{min:220000,max:Infinity,rate:0.1316}] },
+      PE: { name: "Prince Edward Island", brackets: [{min:0,max:33928,rate:0.095},{min:33928,max:65820,rate:0.1347},{min:65820,max:106890,rate:0.166},{min:106890,max:142520,rate:0.1762},{min:142520,max:200000,rate:0.19},{min:200000,max:Infinity,rate:0.2}] },
+      QC: { name: "Quebec", brackets: [{min:0,max:54345,rate:0.14},{min:54345,max:108680,rate:0.19},{min:108680,max:132245,rate:0.24},{min:132245,max:Infinity,rate:0.2575}] },
+      SK: { name: "Saskatchewan", brackets: [{min:0,max:54532,rate:0.105},{min:54532,max:155805,rate:0.125},{min:155805,max:Infinity,rate:0.145}] },
+      YT: { name: "Yukon", brackets: [{min:0,max:58523,rate:0.064},{min:58523,max:117045,rate:0.09},{min:117045,max:181440,rate:0.109},{min:181440,max:500000,rate:0.128},{min:500000,max:Infinity,rate:0.15}] },
+    };
+
+    const BPA_FEDERAL = 16452;
+    const PROVINCIAL_BPA = {AB:22769,BC:13216,MB:15780,NB:13664,NL:13094,NS:11932,NT:18198,NU:19659,ON:12989,PE:15000,SK:20381,YT:16452};
+    const federalBPA = income => BPA_FEDERAL - 1623 * Math.max(0, Math.min(1, (income - 181440) / (258482 - 181440)));
+
+    function calcTax(income, brackets, exemption) {
+      const taxableIncome = Math.max(0, income);
+      let tax = 0;
+      for (const b of brackets) {
+        if (taxableIncome <= b.min) break;
+        tax += (Math.min(taxableIncome, b.max) - b.min) * b.rate;
+      }
+      return Math.max(0, tax - Math.max(0, exemption || 0) * brackets[0].rate);
+    }
+
+    function ontarioHealthPremium(income) {
+      if (income <= 20000) return 0;
+      if (income <= 36000) return Math.min(300, (income - 20000) * 0.06);
+      if (income <= 48000) return Math.min(450, 300 + (income - 36000) * 0.06);
+      if (income <= 72000) return Math.min(600, 450 + (income - 48000) * 0.25);
+      if (income <= 200000) return Math.min(750, 600 + (income - 72000) * 0.25);
+      return Math.min(900, 750 + (income - 200000) * 0.25);
+    }
+
+    function calcProvincialTax(income, prov, code, contributionCredits = 0, gross = income) {
+      let allowance = PROVINCIAL_BPA[code];
+      if (code === "MB") allowance *= 1 - Math.max(0, Math.min(1, (income - 200000) / 200000));
+      if (code === "YT") allowance = federalBPA(income);
+      let tax = calcTax(income, prov.brackets, 0);
+      const creditRate = prov.brackets[0].rate;
+      const employmentCredit = code === "YT" ? Math.min(1501, gross) : 0;
+      tax = Math.max(0, tax - (allowance + contributionCredits + employmentCredit) * creditRate);
+      if (code === "ON") {
+        tax += Math.max(0, tax - 5818) * 0.20 + Math.max(0, tax - 7446) * 0.36;
+        tax -= Math.min(tax, Math.max(0, 600 - tax)); // Single adult basic reduction.
+        // Single-adult Low-income Individuals and Families Tax credit.
+        tax = Math.max(0, tax - Math.max(0, 875 - Math.max(0, income - 32500) * 0.05));
+        tax += ontarioHealthPremium(income);
+      }
+      if (code === "BC") tax = Math.max(0, tax - Math.max(0, 690 - Math.max(0, income - 25570) * 0.0356));
+      return tax;
+    }
+
+    // CRA 2026: CPP including CPP2. Employee, age 18–64, full year.
+    function calcCPP(income) {
+      return Math.min(Math.max(0, income - 3500), 71100) * 0.0595
+        + Math.min(Math.max(0, income - 74600), 10400) * 0.04;
+    }
+
+    // CRA 2026, outside Quebec.
+    function calcEI(income) {
+      return Math.min(Math.max(0, income), 68900) * 0.0163;
+    }
+return function(gross){ const cpp = calcCPP(gross), ei = calcEI(gross), base = Math.min(Math.max(0, gross - 3500), 71100) * 0.0495;
+const taxable = Math.max(0, gross - (cpp - base));
+const fed = calcTax(taxable, FEDERAL_BRACKETS, federalBPA(taxable) + base + ei + Math.min(1501, gross));
+return gross - fed - calcProvincialTax(taxable, PROVINCES.ON, 'ON', base + ei, gross) - cpp - ei; };
+})(),
+  ie: (function(){
+function calcIreland(gross, status) {
+  // PAYE 2026
+  const cutoff = status === 'married' ? 53000 : 44000;
+  const taxable = Math.max(0, gross);
+  const atStandard = Math.min(taxable, cutoff);
+  const atHigher = Math.max(0, taxable - cutoff);
+  let paye = atStandard * 0.20 + atHigher * 0.40;
+
+  // Tax credits 2026
+  const personalCredit = status === 'married' ? 4000 : 2000;
+  const payeCredit = 2000;
+  const totalCredits = personalCredit + payeCredit;
+  paye = Math.max(0, paye - totalCredits);
+
+  // USC 2026
+  let usc = 0;
+  if (gross <= 13000) {
+    usc = 0;
+  } else {
+    const bands = [
+      { limit: 12012, rate: 0.005 },
+      { limit: 28700, rate: 0.02 },
+      { limit: 70044, rate: 0.03 },
+      { limit: Infinity, rate: 0.08 },
+    ];
+    let remaining = gross;
+    let prev = 0;
+    for (const b of bands) {
+      const slice = Math.min(remaining, b.limit - prev);
+      usc += slice * b.rate;
+      remaining -= slice;
+      prev = b.limit;
+      if (remaining <= 0) break;
+    }
+  }
+
+  // PRSI 2026: 4.35% from 1 October, with a tapered credit up to 424 a week
+  const week = gross / 52;
+  const prsi = week > 352 ? (week * 0.0435 - Math.max(0, 12 - (week - 352.01) / 6)) * 52 : 0;
+
+  const totalDeductions = paye + usc + prsi;
+  const takeHome = gross - totalDeductions;
+  return { paye, usc, prsi, totalDeductions, takeHome };
+}
+return function(gross){ return calcIreland(gross, 'single').takeHome; };
+})(),
+  nz: (function(){
+function calcNZ(gross) {
+  // NZ PAYE 2026-27
+  const bands = [
+    { limit: 15600,   rate: 0.105 },
+    { limit: 53500,   rate: 0.175 },
+    { limit: 78100,   rate: 0.30  },
+    { limit: 180000,  rate: 0.33  },
+    { limit: Infinity,rate: 0.39  },
+  ];
+  let tax = 0, prev = 0;
+  for (const b of bands) {
+    const slice = Math.min(Math.max(0, gross - prev), b.limit - prev);
+    tax += slice * b.rate;
+    prev = b.limit;
+    if (prev >= gross) break;
+  }
+  // ACC earner levy 2026-27: 1.75% up to $156,641
+  const accBase = Math.min(gross, 156641);
+  const acc = accBase * 0.0175;
+  const total = tax + acc;
+  const takeHome = gross - total;
+  return { tax, acc, total, takeHome };
+}
+return function(gross){ return calcNZ(gross).takeHome; };
+})(),
+  de: (function(){
+function calcGermany(gross, taxClass) {
+  // Employee social insurance, 2026 rates and ceilings (childless)
+  const pension = Math.min(gross, 101400) * 0.093;
+  const unemployment = Math.min(gross, 101400) * 0.013;
+  const healthBase = Math.min(gross, 69750);
+  const health = healthBase * 0.073;
+  const addHealth = healthBase * 0.0145;      // half of the 2.9% average additional rate
+  const care = healthBase * 0.024;            // 1.8% + 0.6% childless surcharge
+
+  // Simplified taxable income: standard work and special expense allowances and deductible contributions
+  const taxable = Math.floor(Math.max(0, gross - 1230 - 36 - pension - healthBase * 0.07 - addHealth - care));
+  // Income tax tariff 2026 (section 32a EStG)
+  const tariff = x => {
+    x = Math.floor(x);
+    if (x <= 12348) return 0;
+    if (x <= 17799) { const y = (x - 12348) / 10000; return (914.51 * y + 1400) * y; }
+    if (x <= 69878) { const z = (x - 17799) / 10000; return (173.10 * z + 2397) * z + 1034.87; }
+    if (x <= 277825) return 0.42 * x - 11135.63;
+    return 0.45 * x - 19470.38;
+  };
+  const joint = taxClass === '3';   // one earner, income splitting
+  const incomeTax = joint ? 2 * tariff(taxable / 2) : tariff(taxable);
+  const soliFree = joint ? 40700 : 20350;
+  const soli = incomeTax > soliFree ? Math.min(incomeTax * 0.055, (incomeTax - soliFree) * 0.119) : 0;
+
+  const socialTotal = pension + health + addHealth + unemployment + care;
+  const totalDed = incomeTax + soli + socialTotal;
+  const takeHome = gross - totalDed;
+
+  return { incomeTax, soli, pension, health: health + addHealth, unemployment, care, socialTotal, totalDed, takeHome };
+}
+return function(gross){ return calcGermany(gross, '1').takeHome; };
+})(),
+  nl: (function(){
+function calcNetherlands(gross) {
+  // Box 1, 2026, below state pension age
+  const tax = Math.min(gross, 38883) * 0.3575
+    + Math.max(0, Math.min(gross, 78426) - 38883) * 0.3756
+    + Math.max(0, gross - 78426) * 0.495;
+
+  // Algemene heffingskorting 2026
+  const heffingskorting = gross <= 29736 ? 3115 : Math.max(0, 3115 - (gross - 29736) * 0.06398);
+
+  // Arbeidskorting 2026
+  let arbeidskorting = 0;
+  if (gross <= 11965) arbeidskorting = gross * 0.08324;
+  else if (gross <= 25845) arbeidskorting = 996 + (gross - 11965) * 0.31009;
+  else if (gross <= 45592) arbeidskorting = 5300 + (gross - 25845) * 0.0195;
+  else if (gross <= 132920) arbeidskorting = Math.max(0, 5685 - (gross - 45592) * 0.0651);
+
+  const totalCredits = heffingskorting + arbeidskorting;
+  const netTax = Math.max(0, tax - totalCredits);
+
+  // Employee social contributions included in Box 1 rate already (NL bundles them)
+  const takeHome = gross - netTax;
+
+  return { grossTax: tax, heffingskorting, arbeidskorting, totalCredits, netTax, takeHome };
+}
+return function(gross){ return calcNetherlands(gross).takeHome; };
+})(),
+  sg: (function(){
+const SG_BANDS = [
+  { limit: 20000,   rate: 0,      base: 0 },
+  { limit: 30000,   rate: 0.02,   base: 0 },
+  { limit: 40000,   rate: 0.035,  base: 200 },
+  { limit: 80000,   rate: 0.07,   base: 550 },
+  { limit: 120000,  rate: 0.115,  base: 3350 },
+  { limit: 160000,  rate: 0.15,   base: 7950 },
+  { limit: 200000,  rate: 0.18,   base: 13950 },
+  { limit: 240000,  rate: 0.19,   base: 21150 },
+  { limit: 280000,  rate: 0.195,  base: 28750 },
+  { limit: 320000,  rate: 0.20,   base: 36550 },
+  { limit: 500000,  rate: 0.22,   base: 44550 },
+  { limit: 1000000, rate: 0.23,   base: 84150 },
+  { limit: Infinity,rate: 0.24,   base: 199150 },
+];
+
+function calcSingaporeTax(income) {
+  for (let i = 0; i < SG_BANDS.length; i++) {
+    const b = SG_BANDS[i];
+    const prev = i === 0 ? 0 : SG_BANDS[i-1].limit;
+    if (income <= b.limit) {
+      return b.base + (income - prev) * b.rate;
+    }
+  }
+  return 0;
+}
+
+// CPF employee rates from 1 January 2026; ordinary wages capped at S$8,000 a month
+function calcCPF(monthly, rate) {
+  return Math.min(monthly, 8000) * rate * 12;
+}
+
+function calcSingapore(annual, age) {
+  const cpf = calcCPF(annual / 12, age < 55 ? 0.20 : age < 60 ? 0.18 : 0.125);
+  const earnedIncomeRelief = age < 55 ? 1000 : age < 60 ? 6000 : 8000;
+  const incomeTax = calcSingaporeTax(Math.max(0, annual - cpf - earnedIncomeRelief));
+  const total = incomeTax + cpf;
+  const takeHome = annual - total;
+  return { incomeTax, cpf, total, takeHome };
+}
+return function(gross){ return calcSingapore(gross, 40).takeHome; };
+})(),
+  za: (function(){
+const SA_BANDS = [
+  { limit: 245100,   rate: 0.18, base: 0 },
+  { limit: 383100,   rate: 0.26, base: 44118 },
+  { limit: 530200,   rate: 0.31, base: 79998 },
+  { limit: 695800,   rate: 0.36, base: 125599 },
+  { limit: 887000,   rate: 0.39, base: 185215 },
+  { limit: 1878600,  rate: 0.41, base: 259783 },
+  { limit: Infinity, rate: 0.45, base: 666339 },
+];
+
+function calcSATax(income) {
+  for (let i = 0; i < SA_BANDS.length; i++) {
+    const b = SA_BANDS[i];
+    const prev = i === 0 ? 0 : SA_BANDS[i-1].limit;
+    if (income <= b.limit) {
+      return b.base + (income - prev) * b.rate;
+    }
+  }
+  return 0;
+}
+
+function calcSA(gross, age) {
+  const grossTax = calcSATax(gross);
+  // Rebates 2026/27
+  const primaryRebate = 17820;
+  const secondaryRebate = age >= 65 ? 9765 : 0;
+  const tertiaryRebate = age >= 75 ? 3249 : 0;
+  const totalRebate = primaryRebate + secondaryRebate + tertiaryRebate;
+  const incomeTax = Math.max(0, grossTax - totalRebate);
+  // UIF: 1% employee, capped at R17,712/month
+  const uifBase = Math.min(gross, 17712 * 12);
+  const uif = uifBase * 0.01;
+  const total = incomeTax + uif;
+  const takeHome = gross - total;
+  return { grossTax, incomeTax, uif, total, takeHome, totalRebate };
+}
+return function(gross){ return calcSA(gross, 40).takeHome; };
+})(),
+  es: (function(){
+function calcSpain(gross) {
+  // Employee social security 2026: 4.7% + 1.55% + 0.1% + MEI 0.15%, up to 5,101.20 a month
+  const ss = Math.min(gross, 61214.4) * 0.065;
+
+  // Work-income expenses and reduction (2026)
+  const net = gross - ss;
+  let workReduction = 0;
+  if (net <= 14852) workReduction = 7302;
+  else if (net <= 17673.52) workReduction = 7302 - 1.75 * (net - 14852);
+  else if (net < 19747.5) workReduction = 2364.34 - 1.14 * (net - 17673.52);
+  const taxableBase = Math.max(0, net - 2000 - workReduction);
+
+  // General scale using a typical regional share; the personal minimum of 5,550 is taxed at nil
+  const bands = [[12450, 0.19], [20200, 0.24], [35200, 0.30], [60000, 0.37], [300000, 0.45], [Infinity, 0.47]];
+  const scale = x => { let t = 0, prev = 0; for (const [limit, rate] of bands) { if (x <= prev) break; t += (Math.min(x, limit) - prev) * rate; prev = limit; } return t; };
+  let irpf = scale(taxableBase) - scale(Math.min(taxableBase, 5550));
+  // Employment income deduction for lower salaries
+  if (gross < 20048.45) irpf = Math.max(0, irpf - Math.max(0, 590.89 - 0.2 * Math.max(0, gross - 17094)));
+
+  const total = irpf + ss;
+  const takeHome = gross - total;
+  return { irpf, ss, total, takeHome, taxableBase };
+}
+return function(gross){ return calcSpain(gross).takeHome; };
+})(),
+  jp: (function(){
+function employmentDeduction(gross){
+  if(gross<=2200000) return Math.min(gross,740000);
+  if(gross<=3600000) return gross*0.30+80000;
+  if(gross<=6600000) return gross*0.20+440000;
+  if(gross<=8500000) return gross*0.10+1100000;
+  return 1950000;
+}
+
+// Basic deduction (2026: national up to 1,040,000 yen; resident 430,000 yen)
+function basicDeduction(netIncome,type){
+  if(type==='national'){
+    if(netIncome<=4890000) return 1040000;
+    if(netIncome<=6550000) return 670000;
+    if(netIncome<=23500000) return 620000;
+    if(netIncome<=24000000) return 480000;
+    if(netIncome<=24500000) return 320000;
+    if(netIncome<=25000000) return 160000;
+    return 0;
+  }
+  if(netIncome<=24000000) return 430000;
+  if(netIncome<=24500000) return 290000;
+  if(netIncome<=25000000) return 150000;
+  return 0;
+}
+
+// National progressive tax
+function nationalTax(taxable){
+  if(taxable<=0) return 0;
+  if(taxable<=1950000) return taxable*0.05;
+  if(taxable<=3300000) return taxable*0.10-97500;
+  if(taxable<=6950000) return taxable*0.20-427500;
+  if(taxable<=9000000) return taxable*0.23-636000;
+  if(taxable<=18000000) return taxable*0.33-1536000;
+  if(taxable<=40000000) return taxable*0.40-2796000;
+  return taxable*0.45-4796000;
+}
+return function(gross){ var social = Math.min(gross,16680000)*0.0504 + Math.min(gross,7800000)*0.0915 + gross*0.005;
+var net = gross - employmentDeduction(gross);
+var national = Math.floor(Math.max(0, net - social - basicDeduction(net,'national'))/1000)*1000;
+var incomeTax = Math.max(0, nationalTax(national));
+var res = Math.max(0, net - social - basicDeduction(net,'resident'));
+return gross - incomeTax*1.021 - (res > 0 ? res*0.10 + 5000 : 0) - social; };
+})(),
+  in: (function(){
+function slabTax(taxable,slabs){let tax=0,prev=0;for(const [lim,rate] of slabs){if(taxable<=prev)break;tax+=(Math.min(taxable,lim)-prev)*rate;prev=lim;}return tax;}
+// Surcharge with marginal relief at each threshold
+function withSurcharge(taxable,slabs,bands){
+  const base=slabTax(taxable,slabs);let i=bands.length-1;while(i>=0&&taxable<=bands[i][0])i--;
+  if(i<0)return base;
+  const [limit,rate]=bands[i], prevRate=i>0?bands[i-1][1]:0;
+  return Math.min(base*(1+rate), slabTax(limit,slabs)*(1+prevRate)+(taxable-limit));
+}
+const NEW_SLABS=[[400000,0],[800000,.05],[1200000,.1],[1600000,.15],[2000000,.2],[2400000,.25],[Infinity,.3]];
+function newRegimeTax(inc){
+  // Tax year 2026-27: Rs 75,000 standard deduction, nil tax up to Rs 12 lakh taxable
+  const taxable=Math.max(0,inc-75000);
+  if(taxable<=1200000) return 0;
+  const tax=withSurcharge(taxable,NEW_SLABS,[[5000000,.1],[10000000,.15],[20000000,.25]]);
+  return Math.min(tax,taxable-1200000)*1.04; // marginal relief, then 4% cess
+}
+return function(gross){ return gross - newRegimeTax(gross); };
+})(),
+  ae: function(gross){ return gross; }
 };
 var META = {
   us:{name:'United States',flag:'🇺🇸',cur:'$',tool:'us-paycheck-calculator',def:75000,note:'Single filer, no state income tax (Texas basis). 2026 federal brackets + Social Security + Medicare.'},
-  uk:{name:'United Kingdom',flag:'🇬🇧',cur:'£',tool:'uk-salary-calculator',def:35000,note:'2026/27 rates: income tax + Class 1 National Insurance. No pension or student loan.'},
-  au:{name:'Australia',flag:'🇦🇺',cur:'A$',tool:'australian-tax-calculator',def:85000,note:'Resident, 2026–27 brackets, LITO + 2% Medicare levy. Super is employer-paid on top.'},
-  ca:{name:'Canada',flag:'🇨🇦',cur:'C$',tool:'canadian-tax-calculator',def:70000,note:'Ontario resident. 2026 federal + provincial tax, CPP and EI.'},
-  ie:{name:'Ireland',flag:'🇮🇪',cur:'€',tool:'ireland-income-tax',def:45000,note:'Single. PAYE less credits, plus USC and PRSI.'},
-  nz:{name:'New Zealand',flag:'🇳🇿',cur:'NZ$',tool:'nz-income-tax',def:70000,note:'PAYE on 2025 bands plus ACC earner levy. No KiwiSaver.'},
-  de:{name:'Germany',flag:'🇩🇪',cur:'€',tool:'germany-income-tax',def:55000,note:'Tax class 1. Income tax, solidarity surcharge and full employee social insurance.'},
-  nl:{name:'Netherlands',flag:'🇳🇱',cur:'€',tool:'netherlands-income-tax',def:50000,note:'Box 1 income tax (2025) with general and labour tax credits.'},
-  sg:{name:'Singapore',flag:'🇸🇬',cur:'S$',tool:'singapore-income-tax',def:72000,note:'Resident under 55. YA 2025 income tax + 20% employee CPF (capped).'},
-  za:{name:'South Africa',flag:'🇿🇦',cur:'R',tool:'south-africa-income-tax',def:420000,note:'Under 65. 2025/26 brackets less primary rebate, plus capped UIF.'},
-  es:{name:'Spain',flag:'🇪🇸',cur:'€',tool:'spain-income-tax',def:35000,note:'Single. Combined state + average regional IRPF plus employee social security.'},
-  jp:{name:'Japan',flag:'🇯🇵',cur:'¥',tool:'japan-income-tax',def:5000000,note:'Under 40. National + resident tax, surtax and employee social insurance.'},
-  in:{name:'India',flag:'🇮🇳',cur:'₹',tool:'india-income-tax-calculator',def:1200000,note:'New regime, ₹75,000 standard deduction, 87A rebate + 4% cess. EPF not modelled.'},
+  uk:{name:'United Kingdom',flag:'🇬🇧',cur:'£',tool:'uk-salary-calculator',def:35000,note:'2026/27 rates: personal allowance £12,570, then 20% / 40% / 45% income tax plus Class 1 National Insurance (8% then 2%). No pension contribution and no student loan.'},
+  au:{name:'Australia',flag:'🇦🇺',cur:'A$',tool:'australian-tax-calculator',def:85000,note:'Resident, 2026–27 brackets, with the Low Income Tax Offset and 2% Medicare levy. Employer superannuation is paid on top of salary, so it is not deducted here.'},
+  ca:{name:'Canada',flag:'🇨🇦',cur:'C$',tool:'canadian-tax-calculator',def:70000,note:'Ontario resident. 2026 federal and Ontario tax, CPP (5.95% plus CPP2) and EI (1.63%), with basic credits.'},
+  ie:{name:'Ireland',flag:'🇮🇪',cur:'€',tool:'ireland-income-tax',def:45000,note:'Single. 2026 rates: 20% up to €44,000 then 40%, less personal and employee tax credits, plus USC and PRSI.'},
+  nz:{name:'New Zealand',flag:'🇳🇿',cur:'NZ$',tool:'nz-income-tax',def:70000,note:'PAYE on 2026–27 bands (10.5% up to 39%) plus the ACC earner levy of 1.75% up to the cap. No KiwiSaver.'},
+  de:{name:'Germany',flag:'🇩🇪',cur:'€',tool:'germany-income-tax',def:55000,note:'Tax class 1 (single, no children). 2026 income tax, solidarity surcharge where due, and employee pension, health, care and unemployment insurance. Simplified estimate.'},
+  nl:{name:'Netherlands',flag:'🇳🇱',cur:'€',tool:'netherlands-income-tax',def:50000,note:'Box 1, 2026, below state pension age, with the general and labour tax credits.'},
+  sg:{name:'Singapore',flag:'🇸🇬',cur:'S$',tool:'singapore-income-tax',def:72000,note:'Resident under 55. Progressive income tax (YA 2025 bands) plus 20% employee CPF on ordinary wages up to S$8,000 a month.'},
+  za:{name:'South Africa',flag:'🇿🇦',cur:'R',tool:'south-africa-income-tax',def:420000,note:'Under 65. 2026/27 brackets less the primary rebate, plus capped UIF. No retirement annuity.'},
+  es:{name:'Spain',flag:'🇪🇸',cur:'€',tool:'spain-income-tax',def:35000,note:'Single. 2026 estimate: combined state and typical regional IRPF plus employee social security.'},
+  jp:{name:'Japan',flag:'🇯🇵',cur:'¥',tool:'japan-income-tax',def:5000000,note:'Under 40. 2026 national income tax and surtax, 10% resident tax and employee social insurance. Estimate.'},
+  in:{name:'India',flag:'🇮🇳',cur:'₹',tool:'india-income-tax-calculator',def:1200000,note:'New regime, tax year 2026-27: ₹75,000 standard deduction, rebate up to ₹12 lakh taxable, surcharge and 4% cess. EPF not modelled.'},
   ae:{name:'United Arab Emirates',flag:'🇦🇪',cur:'AED',tool:'uae-salary-calculator',def:180000,note:'Expat employee: no personal income tax, no mandatory social contribution.'}
 };
 var P = new URLSearchParams(location.search);
